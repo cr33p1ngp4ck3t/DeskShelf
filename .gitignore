@@ -1,0 +1,11 @@
+/node_modules# Dependencies & frontend build
+node_modules/
+dist/
+
+# Rust / Tauri build artifacts (keep src-tauri/ source tracked!)
+src-tauri/target/
+src-tauri/gen/
+
+# Logs & OS files
+*.log
+.DS_Store

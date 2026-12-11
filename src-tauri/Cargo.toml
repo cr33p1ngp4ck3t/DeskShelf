@@ -1,0 +1,27 @@
+[package]
+name = "dropshelf"
+version = "0.1.0"
+description = "Install standalone archives and binaries onto Linux desktops with GNOME integration."
+authors = ["DropShelf Contributors"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+
+[lib]
+name = "dropshelf_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tar = "0.4"
+flate2 = "1"
+xz2 = "0.1"
+zip = "2"
+walkdir = "2"
+regex = "1"
+dirs = "6"

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.cr33p1ngp4ck3t.DropShelf</id>
+
+  <name>DropShelf</name>
+  <summary>Install standalone archives and binaries onto Linux desktops</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <developer id="io.github.cr33p1ngp4ck3t">
+    <name>DropShelf Contributors</name>
+  </developer>
+
+  <launchable type="desktop-id">io.github.cr33p1ngp4ck3t.DropShelf.desktop</launchable>
+
+  <description>
+    <p>
+      DropShelf makes installing portable Linux applications distributed as tarballs,
+      ZIP archives, or standalone binaries effortless on immutable and traditional
+      desktops alike, including Fedora Silverblue and GNOME Wayland.
+    </p>
+    <p>
+      Drop an archive or binary onto the window to automatically extract it, strip
+      redundant top-level folders, detect the primary executable and highest-resolution
+      icon, infer StartupWMClass for crisp dock matching, generate an XDG desktop entry,
+      and optionally link the binary into your local PATH.
+    </p>
+    <ul>
+      <li>Supports .tar.gz, .tgz, .tar.xz, .zip, and raw executable binaries</li>
+      <li>Auto-detects ELF executables, high-resolution SVG/PNG icons, and StartupWMClass</li>
+      <li>Integrates cleanly with ~/.local/share/applications and ~/.local/bin</li>
+      <li>Built-in Installed tab to launch, update in place, or cleanly uninstall apps</li>
+    </ul>
+  </description>
+
+  <categories>
+    <category>Utility</category>
+    <category>System</category>
+  </categories>
+
+  <url type="homepage">https://github.com/cr33p1ngp4ck3t/DropShelf</url>
+  <url type="bugtracker">https://github.com/cr33p1ngp4ck3t/DropShelf/issues</url>
+  <url type="vcs-browser">https://github.com/cr33p1ngp4ck3t/DropShelf</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Drop an archive or executable onto DropShelf to inspect and install it</caption>
+      <image>https://raw.githubusercontent.com/cr33p1ngp4ck3t/DropShelf/main/screenshots/install-view.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Manage, launch, update, and uninstall locally installed applications</caption>
+      <image>https://raw.githubusercontent.com/cr33p1ngp4ck3t/DropShelf/main/screenshots/installed-view.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-08">
+      <description>
+        <p>Initial release of DropShelf with archive inspection, GNOME desktop integration, and installed app management.</p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1" />
+</component>
