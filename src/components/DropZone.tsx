@@ -44,7 +44,7 @@ export function DropZone({
 
         <h1 className="text-xl font-bold tracking-tight">
           {isBusy
-            ? "Inspecting package contents…"
+            ? "Inspecting package contents… Large archives may take a few minutes."
             : isDraggingOver
               ? "Release to inspect archive, AppImage, or binary"
               : "Drop a portable archive, AppImage, or binary"}
@@ -54,7 +54,7 @@ export function DropZone({
           className="mt-2 max-w-md text-sm leading-relaxed"
           style={{ color: "var(--adw-fg-muted)" }}
         >
-          DropShelf extracts archives into{" "}
+          DeskShelf extracts app archives into{" "}
           <code className="rounded px-1 py-0.5 text-xs font-mono" style={{ backgroundColor: "var(--adw-inset-bg)" }}>
             {envInfo?.appsDir ?? "~/.local/share/dropshelf/apps"}
           </code>
@@ -62,7 +62,7 @@ export function DropZone({
           <code className="rounded px-1 py-0.5 text-xs font-mono" style={{ backgroundColor: "var(--adw-inset-bg)" }}>
             StartupWMClass
           </code>
-          , and integrates cleanly with GNOME.
+          , and integrates cleanly with GNOME. Archives without an app executable can be installed to a folder you choose.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">

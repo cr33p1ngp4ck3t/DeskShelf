@@ -14,6 +14,8 @@ use xz2::read::XzDecoder;
 use zip::ZipArchive;
 
 static STAGING_COUNTER: AtomicU64 = AtomicU64::new(1);
+const MAX_ARCHIVE_ENTRIES: usize = 500_000;
+const MAX_UNPACKED_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchiveKind {
@@ -484,8 +486,13 @@ fn unpack_tar_safely<R: Read>(reader: R, extract_dir: &Path) -> Result<(), Strin
         .entries()
         .map_err(|e| format!("Failed to read tar archive entries: {e}"))?;
 
+    let mut entry_count = 0;
+    let mut unpacked_bytes = 0u64;
     for entry_res in entries {
         let mut entry = entry_res.map_err(|e| format!("Corrupted tar entry: {e}"))?;
+        entry_count += 1;
+        unpacked_bytes = unpacked_bytes.saturating_add(entry.size());
+        check_archive_limits(entry_count, unpacked_bytes)?;
         let rel_path = {
             let raw_path = entry
                 .path()
@@ -523,10 +530,13 @@ fn unpack_zip_safely(source_path: &Path, extract_dir: &Path) -> Result<(), Strin
     let mut archive = ZipArchive::new(BufReader::new(file))
         .map_err(|e| format!("Invalid zip archive {}: {e}", source_path.display()))?;
 
+    let mut unpacked_bytes = 0u64;
     for i in 0..archive.len() {
         let mut entry = archive
             .by_index(i)
             .map_err(|e| format!("Failed to read zip entry #{i}: {e}"))?;
+        unpacked_bytes = unpacked_bytes.saturating_add(entry.size());
+        check_archive_limits(i + 1, unpacked_bytes)?;
 
         let Some(rel_path) = entry.enclosed_name() else {
             continue;
@@ -579,6 +589,20 @@ fn unpack_zip_safely(source_path: &Path, extract_dir: &Path) -> Result<(), Strin
         }
     }
 
+    Ok(())
+}
+
+fn check_archive_limits(entry_count: usize, unpacked_bytes: u64) -> Result<(), String> {
+    if entry_count > MAX_ARCHIVE_ENTRIES {
+        return Err(format!(
+            "Archive contains more than {MAX_ARCHIVE_ENTRIES} entries; refusing to extract it."
+        ));
+    }
+    if unpacked_bytes > MAX_UNPACKED_BYTES {
+        return Err(format!(
+            "Archive expands beyond the 8 GiB safety limit; refusing to extract it."
+        ));
+    }
     Ok(())
 }
 
@@ -739,4 +763,17 @@ fn measure_tree(root: &Path) -> (usize, u64) {
         }
     }
     (count, bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{check_archive_limits, MAX_ARCHIVE_ENTRIES, MAX_UNPACKED_BYTES};
+
+    #[test]
+    fn archive_limits_allow_android_sized_packages_and_reject_excess() {
+        assert!(check_archive_limits(20_000, 3_751_997_440).is_ok());
+        assert!(check_archive_limits(MAX_ARCHIVE_ENTRIES, MAX_UNPACKED_BYTES).is_ok());
+        assert!(check_archive_limits(MAX_ARCHIVE_ENTRIES + 1, 0).is_err());
+        assert!(check_archive_limits(1, MAX_UNPACKED_BYTES + 1).is_err());
+    }
 }

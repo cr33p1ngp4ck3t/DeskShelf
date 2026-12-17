@@ -11,6 +11,7 @@ interface InstallViewProps {
   onBrowseFile: () => void;
   onCancelInspection: () => void;
   onInstall: (req: InstallRequest) => void;
+  onInstallArchive: (stagingId: string, destinationPath: string) => void;
 }
 
 export function InstallView({
@@ -22,6 +23,7 @@ export function InstallView({
   onBrowseFile,
   onCancelInspection,
   onInstall,
+  onInstallArchive,
 }: InstallViewProps) {
   if (inspection) {
     return (
@@ -32,6 +34,7 @@ export function InstallView({
         isInstalling={isInstalling}
         onCancel={onCancelInspection}
         onInstall={onInstall}
+        onInstallArchive={onInstallArchive}
       />
     );
   }

@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="src/assets/dropshelf-logo.svg" alt="DropShelf Logo" width="108" height="108" />
-  <h1>DropShelf</h1>
+  <img src="src/assets/dropshelf-logo.svg" alt="DeskShelf Logo" width="108" height="108" />
+  <h1>DeskShelf</h1>
   <p>
     <strong>Install standalone Linux archives, AppImages, and binaries with zero-effort GNOME desktop integration.</strong>
   </p>
@@ -17,13 +17,13 @@
   <p>
     <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Fedora%20Silverblue-3584E4?style=flat-square&logo=fedora&logoColor=white" alt="Linux & Fedora Silverblue" />
     <img src="https://img.shields.io/badge/Desktop-GNOME%20Wayland%20%26%20X11-4A86CF?style=flat-square&logo=gnome&logoColor=white" alt="GNOME Wayland & X11" />
-    <img src="https://img.shields.io/badge/App_ID-io.github.cr33p1ngp4ck3t.DropShelf-1A5FB4?style=flat-square" alt="App ID" />
+    <img src="https://img.shields.io/badge/App_ID-io.github.cr33p1ngp4ck3t.DeskShelf-1A5FB4?style=flat-square" alt="App ID" />
   </p>
 </div>
 
 ---
 
-**DropShelf** (`io.github.cr33p1ngp4ck3t.DropShelf`) is a native Linux desktop installer built with **Tauri v2**, **Rust**, **React**, and **Tailwind CSS** using a **GNOME Adwaita**-inspired light/dark interface. It is designed especially for immutable distributions like **Fedora Silverblue** where installing portable tarballs, ZIPs, AppImages, and standalone binaries should never require mutating `/usr`.
+**DeskShelf** by **cr33p1ngp4ck3t** (`io.github.cr33p1ngp4ck3t.DeskShelf`) is a native Linux desktop installer built with **Tauri v2**, **Rust**, **React**, and **Tailwind CSS** using a **GNOME Adwaita**-inspired light/dark interface. It is designed especially for immutable distributions like **Fedora Silverblue** where installing portable tarballs, ZIPs, AppImages, and standalone binaries should never require mutating `/usr`.
 
 ---
 
@@ -32,12 +32,12 @@
 <table>
   <tr>
     <td align="center">
-      <img src="screenshots/install-view.png" alt="DropShelf Install View" width="100%" />
+      <img src="screenshots/install-view.png" alt="DeskShelf Install View" width="100%" />
       <br />
       <sub><b>Install View</b> — Drag &amp; drop archives, AppImages, or raw binaries</sub>
     </td>
     <td align="center">
-      <img src="screenshots/installed-view.png" alt="DropShelf Installed Apps View" width="100%" />
+      <img src="screenshots/installed-view.png" alt="DeskShelf Installed Apps View" width="100%" />
       <br />
       <sub><b>Installed View</b> — Launch, update in place, inspect logs, or uninstall</sub>
     </td>
@@ -62,8 +62,8 @@
 ```text
 DeskShelf/
 ├── packaging/
-│   ├── io.github.cr33p1ngp4ck3t.DropShelf.desktop
-│   ├── io.github.cr33p1ngp4ck3t.DropShelf.metainfo.xml
+│   ├── io.github.cr33p1ngp4ck3t.DeskShelf.desktop
+│   ├── io.github.cr33p1ngp4ck3t.DeskShelf.metainfo.xml
 │   └── icons/hicolor/                     # Scalable SVG & 128/256/512 PNG icons
 ├── screenshots/                           # AppStream & README screenshots
 ├── src/                                   # React + TypeScript + Tailwind CSS v4 UI
@@ -110,20 +110,20 @@ npm run tauri dev
 ```bash
 npm run tauri build -- --no-bundle
 mkdir -p ~/.local/bin
-cp src-tauri/target/release/dropshelf ~/.local/bin/dropshelf
-chmod +x ~/.local/bin/dropshelf
-~/.local/bin/dropshelf
+cp src-tauri/target/release/deskshelf ~/.local/bin/deskshelf
+chmod +x ~/.local/bin/deskshelf
+~/.local/bin/deskshelf
 ```
 
-On first launch outside Flatpak, DropShelf registers its own `.desktop` entry and hicolor icons into `~/.local/share/applications/` and `~/.local/share/icons/hicolor/` so it appears immediately in GNOME's App Grid and Dock.
+On first launch outside Flatpak, DeskShelf registers its own `.desktop` entry and hicolor icons into `~/.local/share/applications/` and `~/.local/share/icons/hicolor/` so it appears immediately in GNOME's App Grid and Dock.
 
 ### Verification
 
 ```bash
 cd src-tauri && cargo test && cargo clippy -- -D warnings
 npm run build
-desktop-file-validate packaging/io.github.cr33p1ngp4ck3t.DropShelf.desktop
-appstreamcli validate --pedantic --no-net packaging/io.github.cr33p1ngp4ck3t.DropShelf.metainfo.xml
+desktop-file-validate packaging/io.github.cr33p1ngp4ck3t.DeskShelf.desktop
+appstreamcli validate --pedantic --no-net packaging/io.github.cr33p1ngp4ck3t.DeskShelf.metainfo.xml
 ```
 
 ---

@@ -156,6 +156,7 @@ pub struct OperationSummary {
 pub struct EnvironmentInfo {
     pub home_dir: String,
     pub apps_dir: String,
+    pub themes_dir: String,
     pub applications_dir: String,
     pub icons_hicolor_dir: String,
     pub local_bin_dir: String,

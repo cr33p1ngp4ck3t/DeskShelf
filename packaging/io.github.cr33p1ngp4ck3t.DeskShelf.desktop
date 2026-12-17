@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=DropShelf
+Name=DeskShelf
 GenericName=Standalone App Installer
 Comment=Install standalone archives and binaries onto Linux desktops with GNOME integration
-Exec=dropshelf %F
-Icon=io.github.cr33p1ngp4ck3t.DropShelf
+Exec=deskshelf %F
+Icon=io.github.cr33p1ngp4ck3t.DeskShelf
 Terminal=false
-Categories=Utility;System;
+Categories=Utility;
 StartupNotify=true
-StartupWMClass=io.github.cr33p1ngp4ck3t.DropShelf
+StartupWMClass=io.github.cr33p1ngp4ck3t.DeskShelf
 MimeType=application/x-compressed-tar;application/x-xz-compressed-tar;application/zip;application/x-executable;
 Keywords=installer;archive;tarball;binary;desktop;app;

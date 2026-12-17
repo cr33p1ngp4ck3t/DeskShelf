@@ -1166,6 +1166,10 @@ pub fn detect_icons(
             }
         }
 
+        if is_generic_artwork_path(&lower_rel, &filename_stem) {
+            continue;
+        }
+
         if is_noisy_icon_path(&lower_rel, &filename_stem) {
             score -= 110;
         }
@@ -1220,6 +1224,26 @@ fn is_noisy_icon_path(lower_rel: &str, stem: &str) -> bool {
         "error", "info", "cursor", "background", "splash", "banner",
     ];
     bad_stems.iter().any(|b| stem.contains(b))
+}
+
+fn is_generic_artwork_path(lower_rel: &str, stem: &str) -> bool {
+    // Device mockups and emulator art are valid PNGs, but they are not application icons.
+    let bad_dirs = [
+        "/device-art-resources/",
+        "/device-art/",
+        "/deviceart/",
+        "/mockups/",
+        "/mockup/",
+        "/emulator/",
+    ];
+    if bad_dirs.iter().any(|dir| lower_rel.contains(dir)) {
+        return true;
+    }
+
+    let bad_stems = [
+        "bezel", "device_bezel", "wearos_", "phone_", "tablet_", "watch_", "mockup",
+    ];
+    bad_stems.iter().any(|part| stem.contains(part))
 }
 
 #[cfg(test)]
@@ -1286,6 +1310,53 @@ mod tests {
         assert!(!detected.is_empty());
         assert_eq!(detected[0].relative_path, "DuskBot.AppImage");
         assert!(detected[0].is_executable_bit);
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn ignores_device_mockup_artwork_as_an_app_icon() {
+        assert!(is_generic_artwork_path(
+            "plugins/android/resources/device-art-resources/wearos_xl_round/device_bezel.png",
+            "device_bezel"
+        ));
+        assert!(!is_generic_artwork_path(
+            "bin/resources/icons/android-studio.png",
+            "android-studio"
+        ));
+    }
+
+    #[test]
+    fn ranks_android_studio_icon_ahead_of_device_artwork() {
+        let base = std::env::temp_dir().join("dropshelf-android-studio-icons-test");
+        let _ = fs::remove_dir_all(&base);
+        let studio_dir = base.join("bin");
+        let device_dir = base.join("plugins/android/resources/device-art-resources/wearos_xl_round");
+        fs::create_dir_all(&studio_dir).unwrap();
+        fs::create_dir_all(&device_dir).unwrap();
+
+        fs::write(
+            studio_dir.join("studio.svg"),
+            br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>"#,
+        )
+        .unwrap();
+        let mut png = Vec::from(crate::paths::PNG_MAGIC);
+        png.extend_from_slice(&13u32.to_be_bytes());
+        png.extend_from_slice(b"IHDR");
+        png.extend_from_slice(&512u32.to_be_bytes());
+        png.extend_from_slice(&512u32.to_be_bytes());
+        png.extend_from_slice(&[8, 6, 0, 0, 0]);
+        fs::write(studio_dir.join("studio.png"), &png).unwrap();
+        fs::write(device_dir.join("device_bezel.png"), &png).unwrap();
+
+        let icons = detect_icons(&base, "android-studio", None);
+        assert!(matches!(
+            icons.first().map(|icon| icon.relative_path.as_str()),
+            Some("bin/studio.svg" | "bin/studio.png")
+        ));
+        assert!(icons
+            .iter()
+            .all(|icon| !icon.relative_path.contains("device-art-resources")));
 
         let _ = fs::remove_dir_all(&base);
     }

@@ -4,6 +4,7 @@ import {
   discardStaging,
   getAppLogs,
   getEnvironmentInfo,
+  installArchive,
   inspectSource,
   installApp,
   launchApp,
@@ -100,7 +101,9 @@ export function App() {
       if (busyInspectingRef.current) return;
       const previousStaging = stagingIdRef.current;
       setActiveTab("install");
+      setInspection(null);
       setIsInspecting(true);
+      busyInspectingRef.current = true;
       try {
         if (previousStaging) {
           discardStaging(previousStaging).catch(() => {});
@@ -111,6 +114,7 @@ export function App() {
         showToast("error", "Could not inspect package", formatError(err));
       } finally {
         setIsInspecting(false);
+        busyInspectingRef.current = false;
       }
     },
     [showToast],
@@ -175,6 +179,7 @@ export function App() {
 
   const handleInstall = async (request: InstallRequest) => {
     setIsInstalling(true);
+    busyInspectingRef.current = true;
     try {
       const summary = await installApp(request);
       setInspection(null);
@@ -196,6 +201,22 @@ export function App() {
       showToast("error", "Installation failed", formatError(err));
     } finally {
       setIsInstalling(false);
+      busyInspectingRef.current = false;
+    }
+  };
+
+  const handleInstallArchive = async (stagingId: string, destinationPath: string) => {
+    setIsInstalling(true);
+    busyInspectingRef.current = true;
+    try {
+      const installedTo = await installArchive(stagingId, destinationPath);
+      setInspection(null);
+      showToast("success", "Archive extracted", installedTo);
+    } catch (err) {
+      showToast("error", "Could not install archive", formatError(err));
+    } finally {
+      setIsInstalling(false);
+      busyInspectingRef.current = false;
     }
   };
 
@@ -330,6 +351,7 @@ export function App() {
             onBrowseFile={handleBrowseFile}
             onCancelInspection={handleCancelInspection}
             onInstall={handleInstall}
+            onInstallArchive={handleInstallArchive}
           />
         ) : (
           <InstalledView

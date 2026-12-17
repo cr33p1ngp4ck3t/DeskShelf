@@ -30,6 +30,13 @@ export async function installApp(request: InstallRequest): Promise<OperationSumm
   return invoke<OperationSummary>("install_app", { request });
 }
 
+export async function installArchive(
+  stagingId: string,
+  destinationPath: string,
+): Promise<string> {
+  return invoke<string>("install_archive", { stagingId, destinationPath });
+}
+
 export async function listInstalledApps(): Promise<InstalledApp[]> {
   return invoke<InstalledApp[]>("list_installed_apps");
 }

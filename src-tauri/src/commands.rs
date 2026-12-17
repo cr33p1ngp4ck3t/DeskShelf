@@ -15,7 +15,7 @@ use crate::models::{
 };
 use crate::paths::{
     derive_app_name, derive_clean_slug, encode_icon_data_url, is_flatpak_sandbox, path_is_within,
-    slugify, utc_timestamp_iso, DropShelfPaths,
+    resolve_data_home, slugify, utc_timestamp_iso, DropShelfPaths,
 };
 use crate::registry::{
     append_app_diagnostics_log, build_app_view, load_registry, read_app_diagnostics_log,
@@ -32,6 +32,10 @@ pub fn get_environment_info() -> Result<EnvironmentInfo, String> {
     Ok(EnvironmentInfo {
         home_dir: paths.home_dir.to_string_lossy().to_string(),
         apps_dir: paths.apps_dir.to_string_lossy().to_string(),
+        themes_dir: resolve_data_home(&paths.home_dir)
+            .join("themes")
+            .to_string_lossy()
+            .to_string(),
         applications_dir: paths.applications_dir.to_string_lossy().to_string(),
         icons_hicolor_dir: paths.icons_hicolor_dir.to_string_lossy().to_string(),
         local_bin_dir: paths.local_bin_dir.to_string_lossy().to_string(),
@@ -43,7 +47,13 @@ pub fn get_environment_info() -> Result<EnvironmentInfo, String> {
 }
 
 #[tauri::command]
-pub fn inspect_source(source_path: String) -> Result<InspectionResult, String> {
+pub async fn inspect_source(source_path: String) -> Result<InspectionResult, String> {
+    tauri::async_runtime::spawn_blocking(move || inspect_source_sync(source_path))
+        .await
+        .map_err(|e| format!("Package inspection worker failed: {e}"))?
+}
+
+fn inspect_source_sync(source_path: String) -> Result<InspectionResult, String> {
     let paths = DropShelfPaths::resolve()?;
     let src = PathBuf::from(&source_path);
     let source_filename = src
@@ -105,6 +115,122 @@ pub fn inspect_source(source_path: String) -> Result<InspectionResult, String> {
 pub fn discard_staging(staging_id: String) -> Result<(), String> {
     let paths = DropShelfPaths::resolve()?;
     discard_staging_dir(&paths, &staging_id)
+}
+
+#[tauri::command]
+pub async fn install_archive(
+    staging_id: String,
+    destination_path: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || install_archive_sync(staging_id, destination_path))
+        .await
+        .map_err(|e| format!("Archive installation worker failed: {e}"))?
+}
+
+fn install_archive_sync(staging_id: String, destination_path: String) -> Result<String, String> {
+    let paths = DropShelfPaths::resolve()?;
+    validate_staging_id(&staging_id)?;
+
+    let raw_destination = destination_path.trim();
+    let destination = if raw_destination == "~" {
+        paths.home_dir.clone()
+    } else if let Some(relative_to_home) = raw_destination.strip_prefix("~/") {
+        paths.home_dir.join(relative_to_home)
+    } else {
+        PathBuf::from(raw_destination)
+    };
+    if !destination.is_absolute()
+        || destination
+            .components()
+            .any(|part| part == Component::ParentDir)
+        || destination.file_name().is_none()
+    {
+        return Err("Choose an absolute destination path without '..'.".into());
+    }
+
+    let staging_root = paths.staging_dir.join(&staging_id);
+    let staging_payload = staging_root.join("payload");
+    if !staging_payload.is_dir() {
+        return Err("Staged files are no longer available. Please drop the archive again.".into());
+    }
+    if destination.starts_with(&staging_root) {
+        return Err("The destination cannot be inside DropShelf's staging folder.".into());
+    }
+    match fs::symlink_metadata(&destination) {
+        Ok(_) => {
+            return Err(format!(
+                "Destination already exists: {}",
+                destination.display()
+            ))
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(format!("Cannot inspect destination: {err}")),
+    }
+
+    let Some(parent) = destination.parent() else {
+        return Err("Choose a destination folder with a parent directory.".into());
+    };
+    fs::create_dir_all(parent).map_err(|e| {
+        format!(
+            "Failed to create destination parent {}: {e}",
+            parent.display()
+        )
+    })?;
+    let canonical_parent = fs::canonicalize(parent).map_err(|e| {
+        format!(
+            "Failed to resolve destination parent {}: {e}",
+            parent.display()
+        )
+    })?;
+    let canonical_staging = fs::canonicalize(&staging_root)
+        .map_err(|e| format!("Failed to resolve staging directory: {e}"))?;
+    if canonical_parent.starts_with(&canonical_staging) {
+        return Err("The destination cannot be inside DropShelf's staging folder.".into());
+    }
+
+    if let Err(err) = fs::rename(&staging_payload, &destination) {
+        // Linux reports a cross-filesystem rename as EXDEV (18).
+        if err.raw_os_error() != Some(18) {
+            return Err(format!(
+                "Failed to install files to {}: {err}",
+                destination.display()
+            ));
+        }
+        if let Err(copy_err) = copy_staged_payload(&staging_payload, &destination) {
+            let _ = fs::remove_dir_all(&destination);
+            return Err(format!(
+                "Failed to copy files to {}: {copy_err}",
+                destination.display()
+            ));
+        }
+        let _ = fs::remove_dir_all(&staging_payload);
+    }
+    let _ = fs::remove_dir_all(staging_root);
+    Ok(destination.display().to_string())
+}
+
+fn copy_staged_payload(source: &Path, destination: &Path) -> std::io::Result<()> {
+    fs::create_dir(destination)?;
+    for entry in walkdir::WalkDir::new(source).follow_links(false) {
+        let entry = entry.map_err(std::io::Error::other)?;
+        let relative = entry
+            .path()
+            .strip_prefix(source)
+            .map_err(std::io::Error::other)?;
+        if relative.as_os_str().is_empty() {
+            continue;
+        }
+        let target = destination.join(relative);
+        let metadata = fs::symlink_metadata(entry.path())?;
+        if metadata.file_type().is_dir() {
+            fs::create_dir(&target)?;
+        } else if metadata.file_type().is_symlink() {
+            std::os::unix::fs::symlink(fs::read_link(entry.path())?, target)?;
+        } else {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -409,7 +535,16 @@ pub fn launch_app(slug: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn update_app_archive(slug: String, archive_path: String) -> Result<OperationSummary, String> {
+pub async fn update_app_archive(
+    slug: String,
+    archive_path: String,
+) -> Result<OperationSummary, String> {
+    tauri::async_runtime::spawn_blocking(move || update_app_archive_sync(slug, archive_path))
+        .await
+        .map_err(|e| format!("Archive update worker failed: {e}"))?
+}
+
+fn update_app_archive_sync(slug: String, archive_path: String) -> Result<OperationSummary, String> {
     let paths = DropShelfPaths::resolve()?;
     paths.ensure_base_dirs()?;
 
@@ -825,4 +960,40 @@ fn ensure_executable(path: &Path) -> Result<(), String> {
 
 fn is_staged_appimage(path: &Path) -> bool {
     matches!(detect_archive_kind(path), Ok(ArchiveKind::AppImage))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::copy_staged_payload;
+    use std::fs;
+    use std::os::unix::fs::symlink;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn copies_archive_payload_and_preserves_symlinks() {
+        let suffix = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("dropshelf-copy-{}-{suffix}", std::process::id()));
+        let source = root.join("source");
+        let destination = root.join("destination");
+        fs::create_dir_all(source.join("nested")).unwrap();
+        fs::write(source.join("nested/file.txt"), b"payload").unwrap();
+        symlink("nested/file.txt", source.join("file-link")).unwrap();
+
+        copy_staged_payload(&source, &destination).unwrap();
+
+        assert_eq!(
+            fs::read(destination.join("nested/file.txt")).unwrap(),
+            b"payload"
+        );
+        assert_eq!(
+            fs::read_link(destination.join("file-link")).unwrap(),
+            PathBuf::from("nested/file.txt")
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
 }

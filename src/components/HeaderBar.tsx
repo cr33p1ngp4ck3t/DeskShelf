@@ -1,5 +1,5 @@
 import { useState } from "react";
-import dropshelfLogo from "../assets/dropshelf-logo.svg";
+import deskShelfLogo from "../assets/dropshelf-logo.svg";
 import type { ActiveTab, EnvironmentInfo, ThemeMode } from "../types";
 import {
   AppsGridIcon,
@@ -43,12 +43,12 @@ export function HeaderBar({
       {/* Left: App Brand */}
       <div className="flex min-w-0 items-center gap-2.5">
         <img
-          src={dropshelfLogo}
-          alt="DropShelf logo"
+          src={deskShelfLogo}
+          alt="DeskShelf logo"
           className="h-8 w-8 shrink-0"
         />
         <div className="flex flex-col leading-tight">
-          <span className="text-sm font-bold tracking-tight">DropShelf</span>
+          <span className="text-sm font-bold tracking-tight">DeskShelf</span>
           <span className="text-[11px]" style={{ color: "var(--adw-fg-muted)" }}>
             Desktop App Installer
           </span>

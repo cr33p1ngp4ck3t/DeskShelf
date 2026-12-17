@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    dropshelf_lib::run()
+    deskshelf_lib::run()
 }

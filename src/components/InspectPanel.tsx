@@ -9,6 +9,7 @@ interface InspectPanelProps {
   isInstalling: boolean;
   onCancel: () => void;
   onInstall: (req: InstallRequest) => void;
+  onInstallArchive: (stagingId: string, destinationPath: string) => void;
 }
 
 const CATEGORY_PRESETS = [
@@ -50,6 +51,7 @@ export function InspectPanel({
   isInstalling,
   onCancel,
   onInstall,
+  onInstallArchive,
 }: InspectPanelProps) {
   const [appName, setAppName] = useState(inspection.suggestedName);
   const [slug, setSlug] = useState(inspection.suggestedSlug);
@@ -66,6 +68,8 @@ export function InspectPanel({
   const [startupWmClass, setStartupWmClass] = useState(inspection.wmClass.value);
   const [createBinSymlink, setCreateBinSymlink] = useState(true);
   const [showPreInstallLogs, setShowPreInstallLogs] = useState(false);
+  const [destinationPath, setDestinationPath] = useState("");
+  const [installAsApp, setInstallAsApp] = useState(false);
 
   const selectedIconCandidate = inspection.icons.find(
     (icon) => icon.absolutePath === selectedIconPath,
@@ -119,6 +123,98 @@ export function InspectPanel({
   const desktopFilename = isReverseDnsWmClass(trimmedWm)
     ? `${trimmedWm}.desktop`
     : `dropshelf-${normalizedSlug}.desktop`;
+
+  if (inspection.executables.length === 0 && !installAsApp) {
+    const folderName =
+      inspection.strippedWrapperDir?.split("/").at(-1) || inspection.suggestedName;
+    const suggestedDestination = envInfo
+      ? `${envInfo.themesDir}/${folderName}`
+      : `~/.local/share/themes/${folderName}`;
+
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onInstallArchive(inspection.stagingId, destinationPath.trim());
+        }}
+        className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-8"
+      >
+        <div className="adw-card rounded-xl p-5">
+          <div className="flex items-center gap-2">
+            <span
+              className="rounded-md px-2 py-0.5 text-[11px] font-bold uppercase"
+              style={{
+                backgroundColor: "var(--adw-accent-soft)",
+                color: "var(--adw-accent)",
+              }}
+            >
+              {inspection.archiveKind}
+            </span>
+            <h2 className="truncate text-sm font-semibold">{inspection.sourceFilename}</h2>
+          </div>
+          <p className="mt-1 text-xs" style={{ color: "var(--adw-fg-muted)" }}>
+            {inspection.fileCount} {inspection.fileCount === 1 ? "file" : "files"} · {formatBytes(inspection.totalSizeBytes)}
+          </p>
+          <p className="mt-3 text-sm" style={{ color: "var(--adw-fg-muted)" }}>
+            No app executable was found. Choose where these files should be installed. For GNOME themes, a per-user location is suggested.
+          </p>
+          <label
+            className="mt-4 block text-xs font-semibold"
+            htmlFor="archive-destination"
+          >
+            Destination folder
+          </label>
+          <input
+            id="archive-destination"
+            type="text"
+            required
+            disabled={isInstalling}
+            value={destinationPath}
+            onChange={(event) => setDestinationPath(event.target.value)}
+            placeholder={suggestedDestination}
+            className="adw-input mt-1 w-full rounded-lg px-3 py-2 text-sm font-mono"
+          />
+          <p className="mt-1 text-[11px]" style={{ color: "var(--adw-fg-muted)" }}>
+            Enter the full path. Parent folders are created; the destination folder must not already exist.
+          </p>
+          <div className="mt-5 flex justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={isInstalling}
+              onClick={() => setInstallAsApp(true)}
+              className="adw-btn-pill rounded-full px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              style={{ color: "var(--adw-fg-muted)" }}
+            >
+              Set up as a desktop app
+            </button>
+            <button
+              type="button"
+              disabled={isInstalling}
+              onClick={onCancel}
+              className="adw-btn-pill rounded-full border px-4 py-2 text-sm font-semibold cursor-pointer disabled:opacity-50"
+              style={{
+                backgroundColor: "var(--adw-card-bg)",
+                borderColor: "var(--adw-border-strong)",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isInstalling || !destinationPath.trim()}
+              className="adw-btn-pill rounded-full px-5 py-2 text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-50"
+              style={{
+                backgroundColor: "var(--adw-accent)",
+                color: "var(--adw-accent-fg)",
+              }}
+            >
+              {isInstalling ? "Installing…" : "Install files"}
+            </button>
+          </div>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-2xl flex-col gap-4 pb-8">

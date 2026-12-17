@@ -25,6 +25,7 @@ pub fn run() {
             commands::discard_staging,
             commands::inspect_icon_preview,
             commands::install_app,
+            commands::install_archive,
             commands::list_installed_apps,
             commands::get_app_logs,
             commands::list_app_icons,
@@ -34,5 +35,5 @@ pub fn run() {
             commands::uninstall_app,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running DropShelf");
+        .expect("error while running DeskShelf");
 }

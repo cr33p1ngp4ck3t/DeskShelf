@@ -143,7 +143,7 @@ pub fn validate_and_install_hicolor_icon(
         ));
     }
 
-    // Remove older DropShelf hicolor icons for this slug unless overwriting the exact same path.
+    // Remove older DeskShelf hicolor icons for this slug unless overwriting the exact same path.
     if source_icon != dest_path {
         remove_hicolor_icons_for_slug(icons_hicolor_dir, slug);
     }
@@ -424,9 +424,9 @@ fn write_if_changed(path: &Path, bytes: &[u8]) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Registers DropShelf's own `.desktop` entry and hicolor icons when running unbundled
+/// Registers DeskShelf's own `.desktop` entry and hicolor icons when running unbundled
 /// (e.g., `tauri dev` or a standalone binary) outside Flatpak so GNOME Wayland/X11 shows
-/// DropShelf's icon on the dock immediately.
+/// DeskShelf's icon on the dock immediately.
 pub fn ensure_self_desktop_integration(app_id: &str, svg_bytes: &[u8], png_256_bytes: &[u8]) {
     if is_flatpak_sandbox() {
         return;
@@ -471,11 +471,11 @@ pub fn ensure_self_desktop_integration(app_id: &str, svg_bytes: &[u8], png_256_b
 
     if needs_desktop_write {
         let spec = DesktopEntrySpec {
-            name: "DropShelf",
+            name: "DeskShelf",
             comment: "Install standalone archives, AppImages, and binaries onto Linux desktops with GNOME integration",
             exec_path: &exe_path,
             icon_path: Some(&svg_dest),
-            categories: "Utility;System;",
+            categories: "Utility;",
             startup_wm_class: app_id,
             terminal: false,
         };

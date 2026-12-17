@@ -1,13 +1,13 @@
 [package]
-name = "dropshelf"
-version = "0.1.0"
+name = "deskshelf"
+version = "1.0.0"
 description = "Install standalone archives and binaries onto Linux desktops with GNOME integration."
-authors = ["DropShelf Contributors"]
+authors = ["cr33p1ngp4ck3t"]
 license = "GPL-3.0-or-later"
 edition = "2021"
 
 [lib]
-name = "dropshelf_lib"
+name = "deskshelf_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

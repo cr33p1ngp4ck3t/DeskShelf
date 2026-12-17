@@ -108,6 +108,7 @@ export interface OperationSummary {
 export interface EnvironmentInfo {
   homeDir: string;
   appsDir: string;
+  themesDir: string;
   applicationsDir: string;
   iconsHicolorDir: string;
   localBinDir: string;

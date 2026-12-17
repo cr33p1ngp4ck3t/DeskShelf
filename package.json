@@ -1,8 +1,9 @@
 {
-  "name": "dropshelf",
+  "name": "deskshelf",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Install standalone archives and binaries onto Linux desktops with full GNOME integration.",
+  "author": "cr33p1ngp4ck3t",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
